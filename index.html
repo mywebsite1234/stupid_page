@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tricycle Stupid Bicycle: The Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #70c5ce; /* Sky blue */
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            display: block;
+            background-color: #70c5ce;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            text-shadow: 2px 2px 0 #000;
+            pointer-events: none; /* Let clicks pass through to game */
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            background-color: rgba(0,0,0,0.5);
+            padding: 10px;
+        }
+        
+        #instructions {
+            font-size: 18px;
+            background-color: rgba(0,0,0,0.5);
+            padding: 5px;
+            display: inline-block;
+        }
+
+        #loseScreen {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            color: #39ff14;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        #loseText {
+            font-size: 1.2rem;
+            max-width: 80%;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            background: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-family: inherit;
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <canvas id="canvas" width="320" height="480"></canvas>
+    
+    <div id="overlay">
+        <h1>Tricycle Stupid Bicycle</h1>
+        <div id="instructions">Click or Spacebar to Flap</div>
+    </div>
+
+    <div id="loseScreen">
+        <h2 style="color: red; text-transform: uppercase;">Wasted</h2>
+        <div id="loseText">
+            Tricycle stupid Bicycle Gambling Flappy bird Touch Grass ur
+            going down like you high school grades.
+        </div>
+        <button onclick="resetGame()">TRY AGAIN</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Game Variables
+    let frames = 0;
+    const DEGREE = Math.PI / 180;
+    let state = {
+        current: 0,
+        getReady: 0,
+        game: 1,
+        over: 2
+    };
+
+    // Controls
+    document.addEventListener("keydown", function(evt) {
+        if (evt.code === "Space") {
+            action();
+        }
+    });
+    canvas.addEventListener("click", action);
+
+    function action() {
+        switch (state.current) {
+            case state.getReady:
+                state.current = state.game;
+                document.getElementById("overlay").style.display = "none";
+                break;
+            case state.game:
+                bird.flap();
+                break;
+            case state.over:
+                // Handled by button
+                break;
+        }
+    }
+
+    function resetGame() {
+        bird.speed = 0;
+        bird.rotation = 0;
+        bird.y = 150;
+        pipes.position = [];
+        score.value = 0;
+        frames = 0;
+        state.current = state.getReady;
+        document.getElementById("loseScreen").style.display = "none";
+        document.getElementById("overlay").style.display = "block";
+    }
+
+    // The Bicycle (Bird)
+    const bird = {
+        x: 50,
+        y: 150,
+        w: 30,
+        h: 30,
+        radius: 12,
+        speed: 0,
+        gravity: 0.25,
+        jump: 4.6,
+        
+        draw: function() {
+            ctx.font = "30px Arial";
+            ctx.fillStyle = "#000";
+            ctx.fillText("🚲", this.x - this.w/2, this.y + this.h/2);
+        },
+        
+        flap: function() {
+            this.speed = -this.jump;
+        },
+        
+        update: function() {
+            // physics
+            if (state.current === state.getReady) {
+                this.y = 150; // Hover
+            } else {
+                this.speed += this.gravity;
+                this.y += this.speed;
+
+                // Collision with floor
+                if (this.y + this.h/2 >= canvas.height - fg.h) {
+                    this.y = canvas.height - fg.h - this.h/2;
+                    if (state.current === state.game) {
+                        state.current = state.over;
+                        showLoseScreen();
+                    }
+                }
+            }
+        }
+    };
+
+    // Background
+    const bg = {
+        draw: function() {
+            ctx.fillStyle = "#70c5ce";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw some clouds
+            ctx.fillStyle = "#FFF";
+            ctx.beginPath();
+            ctx.arc(100, 50, 30, 0, Math.PI * 2);
+            ctx.arc(250, 80, 40, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    };
+
+    // Foreground (Ground)
+    const fg = {
+        h: 50,
+        draw: function() {
+            ctx.fillStyle = "#ded895";
+            ctx.fillRect(0, canvas.height - this.h, canvas.width, this.h);
+            
+            // Grass line
+            ctx.fillStyle = "#73bf2e";
+            ctx.fillRect(0, canvas.height - this.h, canvas.width, 10);
+        },
+        update: function() {
+            // Moving ground effect could go here
+        }
+    };
+
+    // Pipes (Grass Obstacles)
+    const pipes = {
+        position: [],
+        w: 50,
+        h: 150,
+        dx: 2,
+        gap: 100, // Gap between grass
+        maxYPos: -150,
+        
+        draw: function() {
+            for (let i = 0; i < this.position.length; i++) {
+                let p = this.position[i];
+                let topY = p.y;
+                let bottomY = p.y + this.h + this.gap;
+                
+                // Draw Top Grass
+                ctx.fillStyle = "green";
+                ctx.fillRect(p.x, 0, this.w, topY + this.h);
+                
+                // Draw Bottom Grass
+                ctx.fillStyle = "green";
+                ctx.fillRect(p.x, bottomY, this.w, canvas.height - bottomY - fg.h);
+
+                // Add text "TOUCH GRASS" on the pipes
+                ctx.fillStyle = "white";
+                ctx.font = "10px monospace";
+                ctx.fillText("TOUCH", p.x + 5, topY + this.h - 10);
+                ctx.fillText("GRASS", p.x + 5, bottomY + 20);
+            }
+        },
+        
+        update: function() {
+            if (state.current !== state.game) return;
+            
+            // Add new pipes
+            if (frames % 120 == 0) {
+                this.position.push({
+                    x: canvas.width,
+                    y: this.maxYPos * (Math.random() + 1)
+                });
+            }
+            
+            for (let i = 0; i < this.position.length; i++) {
+                let p = this.position[i];
+                
+                // Move pipes
+                p.x -= this.dx;
+                
+                // Remove pipes
+                if (p.x + this.w <= 0) {
+                    this.position.shift();
+                    score.value += 1;
+                    score.best = Math.max(score.value, score.best);
+                    localStorage.setItem("best", score.best);
+                }
+                
+                // Collision Detection
+                // The math checks if the bird is within the pipe's X area
+                // AND if the bird is EITHER too high (hitting top pipe) OR too low (hitting bottom pipe)
+                if (bird.x + bird.radius > p.x && bird.x - bird.radius < p.x + this.w && 
+                    (bird.y - bird.radius < p.y + this.h || bird.y + bird.radius > p.y + this.h + this.gap)) {
+                    state.current = state.over;
+                    showLoseScreen();
+                }
+            }
+        }
+    };
+
+    // Score
+    const score = {
+        best: localStorage.getItem("best") || 0,
+        value: 0,
+        
+        draw: function() {
+            ctx.fillStyle = "#FFF";
+            ctx.strokeStyle = "#000";
+            
+            if (state.current == state.game) {
+                ctx.lineWidth = 2;
+                ctx.font = "35px Teko";
+                ctx.fillText("Gambling Debt: $" + this.value * 100, canvas.width/2 - 100, 50);
+                ctx.strokeText("Gambling Debt: $" + this.value * 100, canvas.width/2 - 100, 50);
+            }
+        }
+    };
+
+    function showLoseScreen() {
+        document.getElementById("loseScreen").style.display = "flex";
+    }
+
+    function draw() {
+        bg.draw();
+        pipes.draw();
+        fg.draw();
+        bird.draw();
+        score.draw();
+    }
+
+    function update() {
+        bird.update();
+        fg.update();
+        pipes.update();
+    }
+
+    function loop() {
+        update();
+        draw();
+        frames++;
+        requestAnimationFrame(loop);
+    }
+
+    loop();
+
+</script>
+
+</body>
+</html>
